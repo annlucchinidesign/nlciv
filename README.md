@@ -1,5 +1,87 @@
 # nlciv: the Netherlands as a strategy game, built from real data
 
+## Run it on your computer (localhost)
+
+Follow these steps to see the map in your web browser. You do **not** need to download any data: the built data
+(`web/data/`, under 1 MB) is included in the repository.
+
+### What you need
+
+| Tool | What it is for | Check that you have it |
+|---|---|---|
+| **Git** | downloads the project | `git --version` |
+| **uv** | runs the project, and downloads a suitable Python (3.11 or newer) for you if you have none | `uv --version` |
+| **A modern web browser** | Chrome, Edge, Firefox or Safari | |
+
+You do **not** need Node.js, npm, a database or any Python packages: the project uses only Python's standard library
+and plain JavaScript. The first run needs an internet connection, because uv downloads Python if you do not already
+have version 3.11 or newer.
+
+### Steps
+
+1. **Install Git** if `git --version` gives an error.
+   - Windows (PowerShell): `winget install --id Git.Git -e`
+   - macOS: `xcode-select --install` (or `brew install git`)
+   - Linux (Debian or Ubuntu): `sudo apt install git`
+   - Or download it from <https://git-scm.com/downloads>.
+
+2. **Install uv** if `uv --version` gives an error.
+   - Windows (PowerShell):
+
+     ```powershell
+     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+     ```
+
+   - macOS or Linux:
+
+     ```bash
+     curl -LsSf https://astral.sh/uv/install.sh | sh
+     ```
+
+   - Other ways to install it: <https://docs.astral.sh/uv/getting-started/installation/>.
+   - **Close and reopen your terminal** afterwards, so that the new `uv` command is found.
+
+3. **Download the project** and go into its folder:
+
+   ```bash
+   git clone https://github.com/chipsforest/nlciv.git
+   cd nlciv
+   ```
+
+4. **Start the app:**
+
+   ```bash
+   uv run python -m pipeline serve
+   ```
+
+   The first run takes a little longer while uv sets up Python. When it works you see this line, and the terminal
+   stays busy (that is normal: it is the web server):
+
+   ```
+   serving web/ at http://127.0.0.1:8765
+   ```
+
+5. **Open <http://127.0.0.1:8765/>** in your browser. You should see the map of the Netherlands.
+
+6. **Stop the app** by pressing `Ctrl+C` in the terminal.
+
+### If something goes wrong
+
+- **`git` or `uv` is "not recognized" or "command not found".** Close and reopen the terminal. If it still fails,
+  repeat the install step for that tool.
+- **The port is already in use.** Start on another port and open that address instead:
+  `uv run python -m pipeline serve --port 8766`
+- **You opened `web/index.html` by double-clicking it and see a blank page.** Browsers do not run this app from a
+  file. Use steps 4 and 5.
+- **The page looks old, or a panel says it "could not load", after you pulled or changed the code.** Hard-reload the
+  page (`Ctrl+Shift+R`, or `Cmd+Shift+R` on macOS). The local server does not tell the browser to refresh files it has
+  cached.
+- **You already have Python 3.11 or newer and do not want uv.** From the project folder run
+  `python -m pipeline serve` (on some systems `python3`). Any static web server also works:
+  `cd web` and then `python -m http.server 8765`.
+
+## About the project
+
 A visualizer (not a game) that draws the **real** Netherlands like a turn-based strategy map, from public Dutch data.
 Hex terrain comes from elevation and land-cover data. Cities have yield banners built from economic and employment
 figures. Resources are real power plants, wind farms, solar parks and gas fields. Roads, railways, ports, airports and
@@ -20,17 +102,41 @@ copyright notice stays in [LICENSE](LICENSE).
 
 ## Status
 
-Work in progress. Do not expect a working map yet.
+Work in progress, but the map runs (see [Run it on your computer](#run-it-on-your-computer-localhost)).
 
-- **Sources.** The 15 Dutch data sources in the table below exist in `pipeline/sources/`.
-- **Builders.** The pipeline is only partly ported. The world builder is being ported to the Dutch data. Most other
-  builders (cities, citizens, counties, districts, lenses, military, resources, states, trade, wonders and so on)
-  still read US data and have not been ported.
-- **Data.** `web/data/` is empty until the builders are ported, so the site has nothing to draw yet.
-- **Text.** The README, page title, help and many labels have been changed to describe the Netherlands. Some texts
-  that depend on data the builders will produce (for example source names in the advisors and the City View) still
-  describe US sources. They are listed in [docs/PORTING_TODO.md](docs/PORTING_TODO.md).
-- **Not available.** There is no live site and there are no screenshots of the Dutch map yet.
+**Works, with real Dutch data**
+
+- **The map:** 62 × 82 hexes of 3 km on the Dutch RD New projection, with the 12 provinces, 342 municipalities,
+  rivers, AHN elevation and land cover.
+- **Cities:** 56 of them (every municipality with at least 75,000 residents, plus the largest municipality of any
+  province that has none), province panels and the national top bar with population and food.
+- **Lenses and tables:** 14 lenses built from CBS columns (density, growth, age, origin, home value, housing tenure,
+  farmland, land cover) and a table of the 342 municipalities in the Explorer.
+- **Roads and rail:** motorways, main roads and railways from TOP250NL.
+- **Advisors:** People, Prosperity & Housing, Land and the Explorer show real data.
+
+**Downloaded, but not yet used by the app.** All sources fetch and process (see Known gaps for the exception), but the
+builders that would use them are not ported yet and still read US data:
+
+- The Production, Gold, Science and Culture yields (they show "–"), income and jobs figures, districts and citizens
+  in the City View, wonders, gas and energy resources, earthquakes, ports and airports on the map, and the income and
+  health lenses. The Economy, Knowledge, Culture and Energy advisors say "not loaded yet" until then.
+- Trade routes are not ported. There is no Dutch equivalent of the US military data, so that advisor was removed.
+
+**Known gaps**
+
+- **`rvo_energy`:** the wind turbine and solar park files at `data.rivm.nl` cannot be fetched on Windows, because the
+  server's certificate chain ends in a root certificate (HARICA) that Windows does not have installed. Certificate
+  checks are not disabled. The CBS renewable-energy figures do download.
+- **Land cover is partly inferred.** TOP250NL only provides forest, sand and "other" terrain, so farmland is the
+  leftover class and built-up land is a proxy from road and rail density.
+- **The coast is coarse at 3 km hexes** (the Oosterschelde, the Wadden islands).
+- **Some positions are typed into the source modules and unverified:** ports, airports, universities and power
+  plants.
+- **Some texts still describe US sources.** They are listed in [docs/PORTING_TODO.md](docs/PORTING_TODO.md).
+- **No live site and no screenshots of the Dutch map yet.** The images in `docs/images/` and `web/og-image.png` are
+  the upstream US screenshots.
+- **Tests:** `uv run python -m unittest discover -s tests` (271 tests pass at the time of writing).
 
 ## What's in it
 
@@ -40,15 +146,17 @@ connected (see [Status](#status)).
 - **The map.** Painted hex terrain with forests, farmland, hills, marsh and suburbs. Coasts and lakes are smoothed.
   There are rivers and province colours. Cities grow from villages into skylines across several hexes. All art is
   drawn in code.
-- **Yields.** The top bar and the city banners show Food, Production, Gold, Science and Culture. Gold is GDP; the
-  others are job counts by industry. Click a yield for a report with leaderboards.
+- **Yields.** The top bar and the city banners show Food, Production, Gold, Science and Culture. Gold is gross value
+  added; the others are job counts by industry. Today only Food is filled (agricultural land); the rest show "–" until
+  those builders are ported. Click a yield for a report with leaderboards.
 - **Tile improvements.** Motorways and major roads, railways, ports and airports. Turn them on and off from the
   **Map** menu.
-- **Military.** Military sites are drawn as forts and the largest training grounds as restricted ground.
-- **Wonders.** Landmarks chosen by a published rule, such as national parks and research universities.
-- **Trade routes.** The largest freight flows are drawn as caravan arcs.
-- **Lenses.** Colour every municipality by income, education, density, land cover, faith, wellbeing and more. The
-  legend is a histogram you can brush, and it states the caveats.
+- **Military.** Not available: there is no Dutch equivalent of the US data, so this feature was removed.
+- **Wonders.** Planned: landmarks chosen by a published rule, such as national parks and research universities.
+- **Trade routes.** Planned: the largest freight flows drawn as caravan arcs.
+- **Lenses.** Colour every municipality by density, growth, age, origin, home value, tenure, farmland and land cover.
+  Income, education and health lenses are planned. The legend is a histogram you can brush, and it states the
+  caveats.
 - **City View.** Click a city:
   - Its **citizens** appear as rows of little figures by occupation, age, commute, education and origin.
   - Its **districts** come from real industry specialisation and get a city-type badge.
@@ -68,18 +176,11 @@ connected (see [Status](#status)).
   (`web/dev/trailer/score.js`). The shots, captions, title and URL are in `web/dev/trailer/storyboard.js`. The
   storyboard still has the US shots and needs a Dutch version.
 
-## Quick start
+## Deploy and rebuild the data
 
-You need [uv](https://docs.astral.sh/uv/), which fetches a suitable Python for you (3.11+). Nothing else needs
-installing.
-
-```bash
-uv run python -m pipeline serve        # http://127.0.0.1:8765
-```
-
-This serves `web/`, a self-contained static site that you can upload to any static host (Netlify, S3, GitHub
-Pages…). The built data is **not** included: `web/data/` is empty until the builders are ported, so the page cannot
-draw a map yet.
+The steps at the top of this page are all you need to view the app. `pipeline serve` serves `web/`, a self-contained
+static site that you can upload to any static host (Netlify, S3, GitHub Pages…). The built data is included in
+`web/data/`.
 
 To make a deploy package:
 
@@ -94,11 +195,16 @@ address on the trailer's end card in `web/dev/trailer/storyboard.js`, and add th
 To rebuild the data from the original publishers:
 
 ```bash
-uv run python -m pipeline all          # download (cached) → process → build web/data/*.json → check
+uv run python -m pipeline fetch        # download the raw files (cached in data/raw/, about 60 MB, not in the repository)
+uv run python -m pipeline process      # raw files → data/interim/<source>.json
+uv run python -m pipeline build world cities states lenses counties infrastructure catalog
+uv run python -m pipeline check        # validate web/data and print a data-quality report
 ```
 
-Downloads are cached in `data/raw/` (not included in the repository). Later runs reuse the cache. Until the builders
-are ported, the build step will not produce a complete `web/data/`.
+Later runs reuse the cache. Name the builders as above for now: `pipeline all` and a plain `pipeline build` also run
+the builders that are not ported yet (`citizens`, `districts`, `wonders` and others), and those stop with an error
+because they still need US data. This sequence is the one the pipeline's own commands imply; it has not been run end to
+end in one go, so report any problem you find.
 
 ## How it works
 
@@ -199,8 +305,9 @@ the exact files, URLs, checksums and caveats once the data is built.
 
 The map is drawn to be fun, but the numbers are real, so it is worth knowing where the game metaphor stops:
 
-- **Yields are names given to real figures.** Gold is GDP. Food, Production, Science and Culture are job counts by
-  industry.
+- **Yields are names given to real figures.** Gold is gross value added (CBS publishes it by province and COROP
+  region, not by municipality). Production, Science and Culture are job counts by industry, counted where the work is
+  done. Food is agricultural land for now.
 - **Positions are schematic.** Each hex shows the place it covers. District plaques show what a city specialises in,
   not where in the city those jobs are. Roads and rail are generalised line work.
 - **Missing data stays missing:** it is null, never 0. Where a publisher suppresses a figure, the map says so or
